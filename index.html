@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<title>市薬ジャーナル 表紙投票</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f4ec;
+    --paper: #fffdf7;
+    --ink: #1f2a24;
+    --sub: #5b6660;
+    --line: #d9d2bf;
+    --accent: #2f5d3a;
+    --accent-deep: #1f3f27;
+    --accent-soft: #e7efe3;
+    --warn: #b25a2a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Zen Kaku Gothic New", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(47,93,58,0.04) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(178,90,42,0.03) 0, transparent 40%);
+    pointer-events: none; z-index: 0;
+  }
+  .wrap {
+    position: relative; z-index: 1;
+    max-width: 760px; margin: 0 auto;
+    padding: 28px 16px 60px;
+  }
+
+  /* ローディング */
+  .loading {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+  .loading.hidden { display: none; }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text {
+    font-size: 13px;
+    color: var(--sub);
+    letter-spacing: 0.1em;
+  }
+
+  /* ヘッダー */
+  .hero {
+    text-align: center;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .kicker {
+    font-family: "Noto Serif JP", serif;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .hero h1 {
+    font-family: "Noto Serif JP", serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 0 10px;
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+  }
+  .hero .lead {
+    font-size: 13.5px;
+    color: var(--sub);
+    line-height: 1.85;
+    margin: 0;
+  }
+
+  /* LINE プロフィールバッジ */
+  .profile-badge {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 14px 6px 6px;
+    margin: 0 auto 18px;
+    width: fit-content;
+    font-size: 12.5px;
+    color: var(--sub);
+  }
+  .profile-badge.visible { display: flex; }
+  .profile-badge img {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .profile-badge .name {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .profile-badge .badge {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+    font-size: 10.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+
+  /* 受付状態 */
+  .status-banner {
+    padding: 16px 18px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    line-height: 1.8;
+    display: none;
+  }
+  .status-banner.visible { display: block; }
+  .status-before { background: #fff3e3; border-left: 4px solid #b25a2a; color: #5b4530; }
+  .status-after { background: #f1ebe0; border-left: 4px solid #888; color: #555; }
+
+  /* 完了メッセージ */
+  .complete {
+    display: none;
+    margin: 0 0 22px;
+    padding: 16px 18px;
+    background: var(--accent-soft);
+    border-left: 4px solid var(--accent);
+    border-radius: 4px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .complete .check {
+    font-weight: 700;
+    color: var(--accent-deep);
+    margin-right: 6px;
+  }
+
+  /* 写真カード */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .photo-area {
+    position: relative;
+    cursor: zoom-in;
+    background: #000;
+  }
+  .photo-area img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    display: block;
+  }
+  .badge {
+    position: absolute;
+    top: 12px; left: 12px;
+    background: rgba(255,253,247,0.95);
+    color: var(--accent-deep);
+    width: 36px; height: 36px;
+    border-radius: 999px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Noto Serif JP", serif;
+    font-weight: 700; font-size: 16px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  .zoom-hint {
+    position: absolute;
+    right: 12px; bottom: 12px;
+    background: rgba(31,42,36,0.8);
+    color: #fff;
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.05em;
+  }
+  .info { padding: 16px 16px 18px; }
+  .title {
+    font-family: "Noto Serif JP", serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 4px;
+    letter-spacing: 0.02em;
+  }
+  .meta {
+    font-size: 12px;
+    color: var(--sub);
+    margin: 0 0 12px;
+    letter-spacing: 0.04em;
+  }
+  .vote-btn {
+    width: 100%;
+    border: 1.5px solid var(--accent);
+    background: var(--paper);
+    color: var(--accent-deep);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 13px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    letter-spacing: 0.06em;
+  }
+  .vote-btn:hover { background: var(--accent); color: var(--paper); }
+  .vote-btn:active { transform: scale(0.98); }
+  .vote-btn:disabled {
+    background: #ecebe6;
+    border-color: #ccc8bd;
+    color: #999;
+    cursor: not-allowed;
+  }
+  .vote-btn.voted {
+    background: var(--accent);
+    color: var(--paper);
+    border-color: var(--accent);
+  }
+
+  /* 注意書き */
+  .notice {
+    margin-top: 28px;
+    padding: 16px 18px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 12.5px;
+    line-height: 1.85;
+    color: var(--sub);
+  }
+  .notice strong {
+    display: block;
+    color: var(--ink);
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+  .notice ul { margin: 0; padding-left: 18px; }
+
+  .footer {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 11px;
+    color: var(--sub);
+    letter-spacing: 0.08em;
+  }
+
+  /* 拡大モーダル */
+  .modal {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(15,20,17,0.96);
+    z-index: 9999;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal.active { display: flex; }
+  .modal-inner {
+    width: 100%;
+    max-width: 1100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal img {
+    max-width: 100%;
+    max-height: 78vh;
+    object-fit: contain;
+    border-radius: 4px;
+  }
+  .modal-close {
+    position: absolute;
+    top: 16px; right: 18px;
+    width: 44px; height: 44px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    font-size: 24px;
+    border: none;
+    cursor: pointer;
+  }
+  .modal-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    border: none;
+    width: 44px; height: 60px;
+    border-radius: 6px;
+    font-size: 24px;
+    cursor: pointer;
+  }
+  .modal-nav:disabled { opacity: 0.3; }
+  .modal-prev { left: 12px; }
+  .modal-next { right: 12px; }
+  .modal-caption {
+    color: #fff;
+    text-align: center;
+    margin-top: 14px;
+    font-family: "Noto Serif JP", serif;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+  }
+  .modal-counter {
+    position: absolute;
+    bottom: 18px; left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,0.6);
+    font-size: 12px;
+  }
+
+  /* 確認ダイアログ */
+  .confirm {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(15,20,17,0.7);
+    z-index: 10000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .confirm.active { display: flex; }
+  .confirm-box {
+    background: var(--paper);
+    border-radius: 10px;
+    max-width: 340px;
+    width: 100%;
+    padding: 22px 20px;
+    text-align: center;
+  }
+  .confirm-box h3 {
+    font-family: "Noto Serif JP", serif;
+    font-size: 17px;
+    margin: 0 0 10px;
+    font-weight: 700;
+  }
+  .confirm-box .target {
+    display: block;
+    font-size: 18px;
+    color: var(--accent-deep);
+    font-weight: 700;
+    margin: 6px 0 14px;
+    font-family: "Noto Serif JP", serif;
+  }
+  .confirm-box p {
+    font-size: 13.5px;
+    color: var(--sub);
+    line-height: 1.7;
+    margin: 0 0 18px;
+  }
+  .confirm-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .confirm-actions button {
+    padding: 12px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1.5px solid var(--accent);
+  }
+  .btn-cancel { background: var(--paper); color: var(--accent-deep); }
+  .btn-confirm { background: var(--accent); color: var(--paper); }
+
+  /* エラー表示 */
+  .error-box {
+    display: none;
+    margin: 20px 0;
+    padding: 16px 18px;
+    background: #fdecea;
+    border-left: 4px solid #d63638;
+    border-radius: 4px;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: #5b2020;
+  }
+  .error-box.visible { display: block; }
+
+  @media (min-width: 720px) {
+    .grid { grid-template-columns: 1fr 1fr; gap: 20px; }
+    .hero h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ローディング -->
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text">読み込み中...</div>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="kicker">FUKUOKA SHIYAKU JOURNAL</div>
+    <h1 id="pageTitle">市薬ジャーナル 表紙投票</h1>
+    <p class="lead" id="pageLead"></p>
+  </header>
+
+  <div class="profile-badge" id="profileBadge">
+    <img id="profileImg" src="" alt="">
+    <span class="name" id="profileName"></span>
+    <span class="badge">LINE認証済</span>
+  </div>
+
+  <div class="status-banner" id="statusBanner"></div>
+  <div class="error-box" id="errorBox"></div>
+  <div class="complete" id="completeMessage"></div>
+
+  <div class="grid" id="cardGrid"></div>
+
+  <div class="notice">
+    <strong>投票についてのご案内</strong>
+    <ul>
+      <li>おひとり様1回までご投票いただけます。</li>
+      <li>LINEからアクセスした場合、LINEアカウントごとに1票となります。</li>
+      <li>結果は市薬ジャーナルにて発表予定です。</li>
+    </ul>
+  </div>
+
+  <div class="footer">福岡市薬剤師会 広報委員会</div>
+</div>
+
+<div class="modal" id="photoModal" role="dialog" aria-modal="true">
+  <button class="modal-close" id="modalClose">×</button>
+  <button class="modal-nav modal-prev" id="modalPrev">‹</button>
+  <div class="modal-inner"><img id="modalImg" src="" alt=""></div>
+  <button class="modal-nav modal-next" id="modalNext">›</button>
+  <div class="modal-caption" id="modalCaption"></div>
+  <div class="modal-counter" id="modalCounter"></div>
+</div>
+
+<div class="confirm" id="confirmDialog">
+  <div class="confirm-box">
+    <h3>この写真に投票しますか?</h3>
+    <span class="target" id="confirmTarget"></span>
+    <p>投票後は変更できません。<br>よろしければ「投票する」を押してください。</p>
+    <div class="confirm-actions">
+      <button class="btn-cancel" id="btnCancel">キャンセル</button>
+      <button class="btn-confirm" id="btnConfirm">投票する</button>
+    </div>
+  </div>
+</div>
+
+<!-- LIFF SDK -->
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
+<script>
+// ===========================================
+// 設定（デプロイ時に書き換える項目）
+// ===========================================
+const CONFIG = {
+  LIFF_ID: "ここにLIFF IDを貼り付け",      // 例: 1234567890-AbCdEfGh
+  GAS_URL: "ここにGASのウェブアプリURLを貼り付け"
+};
+
+// ===========================================
+// 状態
+// ===========================================
+let APP_STATE = {
+  config: null,        // GASから取得した投票設定
+  photos: [],
+  userId: null,        // LINE userId（LIFF時のみ）
+  profile: null,
+  inLine: false,       // LIFF内で開かれているか
+  alreadyVoted: null,  // 既投票情報
+  currentIndex: 0,
+  pendingVote: null
+};
+
+// ===========================================
+// 起動
+// ===========================================
+window.addEventListener("DOMContentLoaded", init);
+
+async function init() {
+  try {
+    // 1. LIFF初期化（失敗しても続行＝LIFF外でも動く）
+    await initLiff();
+
+    // 2. 投票設定取得
+    await fetchConfig();
+
+    // 3. 既投票チェック（userId or ローカルストレージ）
+    await checkVoteStatus();
+
+    // 4. UI描画
+    renderUI();
+  } catch (err) {
+    showError("初期化エラー: " + err.message);
+  } finally {
+    hideLoading();
+  }
+}
+
+async function initLiff() {
+  if (!CONFIG.LIFF_ID || CONFIG.LIFF_ID.startsWith("ここに")) {
+    // LIFF未設定→通常ブラウザモードで動かす
+    APP_STATE.inLine = false;
+    return;
+  }
+  try {
+    await liff.init({ liffId: CONFIG.LIFF_ID });
+    if (liff.isLoggedIn()) {
+      const profile = await liff.getProfile();
+      APP_STATE.userId = profile.userId;
+      APP_STATE.profile = profile;
+      APP_STATE.inLine = liff.isInClient();
+      showProfile(profile);
+    } else if (liff.isInClient()) {
+      // LINE内ブラウザだが未ログイン→ログイン
+      liff.login();
+    }
+  } catch (e) {
+    console.warn("LIFF init failed, fallback to browser mode:", e);
+    APP_STATE.inLine = false;
+  }
+}
+
+async function fetchConfig() {
+  if (!CONFIG.GAS_URL || CONFIG.GAS_URL.startsWith("ここに")) {
+    throw new Error("GAS URLが設定されていません");
+  }
+  const url = CONFIG.GAS_URL + "?action=config&t=" + Date.now();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("設定取得失敗");
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || "設定取得失敗");
+  APP_STATE.config = data.settings;
+  APP_STATE.photos = data.photos || [];
+}
+
+async function checkVoteStatus() {
+  // userIdがある場合はGASで確認
+  if (APP_STATE.userId) {
+    const url = CONFIG.GAS_URL + "?action=check&voteKey=" +
+      encodeURIComponent(APP_STATE.config.vote_key) +
+      "&userId=" + encodeURIComponent(APP_STATE.userId) +
+      "&t=" + Date.now();
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.ok && data.voted) {
+        APP_STATE.alreadyVoted = data.vote;
+        return;
+      }
+    } catch (e) {
+      console.warn("Vote check failed:", e);
+    }
+  }
+  // localStorage チェック（フォールバック）
+  const storageKey = "scv_" + APP_STATE.config.vote_key;
+  try {
+    const local = localStorage.getItem(storageKey);
+    if (local) {
+      APP_STATE.alreadyVoted = JSON.parse(local);
+    }
+  } catch (e) {}
+}
+
+// ===========================================
+// UI描画
+// ===========================================
+function renderUI() {
+  const c = APP_STATE.config;
+  document.getElementById("pageTitle").innerHTML = escapeHtml(c.title || "").replace(/\n/g, "<br>");
+  document.getElementById("pageLead").innerHTML = escapeHtml(c.description || "").replace(/\n/g, "<br>");
+
+  // 受付状態
+  const status = getStatus();
+  if (status !== "open") {
+    const banner = document.getElementById("statusBanner");
+    banner.classList.add("visible", "status-" + status);
+    if (status === "before") {
+      banner.innerHTML = "<strong>受付開始前です</strong><br>" +
+        escapeHtml(c.start_date || "") + " から受付を開始します。";
+    } else if (status === "after") {
+      banner.innerHTML = "<strong>投票期間は終了しました</strong><br>ご投票いただきありがとうございました。";
+    }
+  }
+
+  renderCards();
+
+  if (APP_STATE.alreadyVoted) {
+    disableButtons(APP_STATE.alreadyVoted.photoId);
+    showComplete("すでに投票済みです。あなたの投票:" + APP_STATE.alreadyVoted.photoTitle);
+  }
+}
+
+function getStatus() {
+  const c = APP_STATE.config;
+  const now = new Date();
+  if (c.start_date) {
+    const start = new Date(c.start_date + "T00:00:00+09:00");
+    if (now < start) return "before";
+  }
+  if (c.end_date) {
+    const end = new Date(c.end_date + "T23:59:59+09:00");
+    if (now > end) return "after";
+  }
+  return "open";
+}
+
+function renderCards() {
+  const grid = document.getElementById("cardGrid");
+  const isOpen = getStatus() === "open";
+  if (!APP_STATE.photos.length) {
+    grid.innerHTML = '<p style="text-align:center;color:#888;padding:40px 20px;">候補写真が設定されていません。</p>';
+    return;
+  }
+  grid.innerHTML = APP_STATE.photos.map((p, i) => `
+    <article class="card" data-id="${escapeAttr(p.id)}">
+      <div class="photo-area" data-index="${i}">
+        <span class="badge">${i + 1}</span>
+        <img src="${escapeAttr(p.image)}" alt="${escapeAttr(p.title)}" loading="lazy">
+        <span class="zoom-hint">タップで拡大 🔍</span>
+      </div>
+      <div class="info">
+        <h2 class="title">${escapeHtml(p.title)}</h2>
+        ${p.place ? `<p class="meta">${escapeHtml(p.place)}</p>` : ""}
+        <button class="vote-btn" data-id="${escapeAttr(p.id)}" data-title="${escapeAttr(p.title)}"${isOpen ? "" : " disabled"}>
+          ${isOpen ? "この写真に投票する" : "受付期間外"}
+        </button>
+      </div>
+    </article>
+  `).join("");
+
+  grid.querySelectorAll(".photo-area").forEach(el => {
+    el.addEventListener("click", () => openModal(parseInt(el.dataset.index)));
+  });
+  grid.querySelectorAll(".vote-btn").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      confirmVote(btn.dataset.id, btn.dataset.title);
+    });
+  });
+}
+
+function showProfile(profile) {
+  document.getElementById("profileImg").src = profile.pictureUrl || "";
+  document.getElementById("profileName").textContent = profile.displayName || "";
+  document.getElementById("profileBadge").classList.add("visible");
+}
+
+// ===========================================
+// モーダル
+// ===========================================
+function openModal(index) {
+  APP_STATE.currentIndex = index;
+  updateModal();
+  document.getElementById("photoModal").classList.add("active");
+  document.body.style.overflow = "hidden";
+}
+function closeModal() {
+  document.getElementById("photoModal").classList.remove("active");
+  document.body.style.overflow = "";
+}
+function updateModal() {
+  const p = APP_STATE.photos[APP_STATE.currentIndex];
+  document.getElementById("modalImg").src = p.image;
+  document.getElementById("modalImg").alt = p.title;
+  document.getElementById("modalCaption").textContent = (APP_STATE.currentIndex + 1) + ". " + p.title;
+  document.getElementById("modalCounter").textContent = (APP_STATE.currentIndex + 1) + " / " + APP_STATE.photos.length;
+  document.getElementById("modalPrev").disabled = APP_STATE.currentIndex === 0;
+  document.getElementById("modalNext").disabled = APP_STATE.currentIndex === APP_STATE.photos.length - 1;
+}
+
+document.getElementById("modalClose").addEventListener("click", closeModal);
+document.getElementById("modalPrev").addEventListener("click", () => {
+  if (APP_STATE.currentIndex > 0) { APP_STATE.currentIndex--; updateModal(); }
+});
+document.getElementById("modalNext").addEventListener("click", () => {
+  if (APP_STATE.currentIndex < APP_STATE.photos.length - 1) { APP_STATE.currentIndex++; updateModal(); }
+});
+document.getElementById("photoModal").addEventListener("click", (e) => {
+  if (e.target.id === "photoModal" || e.target.classList.contains("modal-inner")) closeModal();
+});
+document.addEventListener("keydown", (e) => {
+  if (!document.getElementById("photoModal").classList.contains("active")) return;
+  if (e.key === "Escape") closeModal();
+  if (e.key === "ArrowLeft" && APP_STATE.currentIndex > 0) { APP_STATE.currentIndex--; updateModal(); }
+  if (e.key === "ArrowRight" && APP_STATE.currentIndex < APP_STATE.photos.length - 1) { APP_STATE.currentIndex++; updateModal(); }
+});
+
+let touchStartX = 0;
+document.getElementById("photoModal").addEventListener("touchstart", (e) => {
+  touchStartX = e.changedTouches[0].screenX;
+}, { passive: true });
+document.getElementById("photoModal").addEventListener("touchend", (e) => {
+  const diff = e.changedTouches[0].screenX - touchStartX;
+  if (Math.abs(diff) < 50) return;
+  if (diff < 0 && APP_STATE.currentIndex < APP_STATE.photos.length - 1) { APP_STATE.currentIndex++; updateModal(); }
+  if (diff > 0 && APP_STATE.currentIndex > 0) { APP_STATE.currentIndex--; updateModal(); }
+}, { passive: true });
+
+// ===========================================
+// 投票
+// ===========================================
+function confirmVote(photoId, photoTitle) {
+  if (getStatus() !== "open") return;
+  if (APP_STATE.alreadyVoted) {
+    showComplete("すでに投票済みです。あなたの投票:" + APP_STATE.alreadyVoted.photoTitle);
+    return;
+  }
+  APP_STATE.pendingVote = { photoId, photoTitle };
+  document.getElementById("confirmTarget").textContent = photoTitle;
+  document.getElementById("confirmDialog").classList.add("active");
+}
+
+document.getElementById("btnCancel").addEventListener("click", () => {
+  document.getElementById("confirmDialog").classList.remove("active");
+  APP_STATE.pendingVote = null;
+});
+document.getElementById("btnConfirm").addEventListener("click", () => {
+  if (!APP_STATE.pendingVote) return;
+  document.getElementById("confirmDialog").classList.remove("active");
+  submitVote(APP_STATE.pendingVote.photoId, APP_STATE.pendingVote.photoTitle);
+  APP_STATE.pendingVote = null;
+});
+
+function submitVote(photoId, photoTitle) {
+  const voteKey = APP_STATE.config.vote_key;
+  // ローカル記録
+  const record = { photoId, photoTitle, at: new Date().toISOString() };
+  try {
+    localStorage.setItem("scv_" + voteKey, JSON.stringify(record));
+  } catch (e) {}
+  document.cookie = "scv_" + voteKey + "=" + encodeURIComponent(photoId) +
+    "; max-age=" + (60 * 60 * 24 * 180) + "; path=/; SameSite=Lax";
+
+  APP_STATE.alreadyVoted = record;
+  disableButtons(photoId);
+  showComplete("投票ありがとうございました。あなたの投票:" + photoTitle);
+
+  // GAS送信
+  const payload = {
+    action: "vote",
+    voteKey: voteKey,
+    photoId: photoId,
+    photoTitle: photoTitle,
+    userId: APP_STATE.userId || "",
+    displayName: APP_STATE.profile?.displayName || "",
+    inLine: APP_STATE.inLine,
+    userAgent: navigator.userAgent,
+    votedAt: new Date().toISOString()
+  };
+  sendToGAS(payload, 0);
+}
+
+function sendToGAS(payload, retry) {
+  fetch(CONFIG.GAS_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  }).catch(err => {
+    console.log("送信エラー:", err);
+    if (retry < 2) setTimeout(() => sendToGAS(payload, retry + 1), 1500);
+  });
+}
+
+function disableButtons(votedId) {
+  document.querySelectorAll(".vote-btn").forEach(btn => {
+    btn.disabled = true;
+    if (btn.dataset.id === votedId) {
+      btn.classList.add("voted");
+      btn.textContent = "✓ 投票済み";
+    } else {
+      btn.textContent = "投票受付終了";
+    }
+  });
+}
+
+function showComplete(message) {
+  const box = document.getElementById("completeMessage");
+  box.innerHTML = '<span class="check">✓</span>' + escapeHtml(message);
+  box.style.display = "block";
+  box.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function showError(message) {
+  const box = document.getElementById("errorBox");
+  box.textContent = message;
+  box.classList.add("visible");
+}
+
+function hideLoading() {
+  document.getElementById("loading").classList.add("hidden");
+}
+
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+</script>
+</body>
+</html>
